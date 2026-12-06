@@ -13,7 +13,8 @@ const els = {
   libraryEmpty: document.getElementById("library-empty"),
   continueWatching: document.getElementById("continue-watching"),
   continueWatchingList: document.getElementById("continue-watching-list"),
-  filters: document.querySelectorAll(".filter"),
+  filters: document.querySelectorAll(".filter[data-type]"),
+  favoritesFilter: document.getElementById("favorites-filter"),
   searchInput: document.getElementById("search-input"),
   scanButton: document.getElementById("scan-button"),
   playerTitle: document.getElementById("player-title"),
@@ -22,7 +23,7 @@ const els = {
   logoutButton: document.getElementById("logout-button"),
 };
 
-const state = { currentType: "", query: "" };
+const state = { currentType: "", query: "", favoritesOnly: false };
 
 async function request(path, { method = "GET", body } = {}) {
   const init = { method, credentials: "same-origin", headers: {} };
@@ -96,11 +97,15 @@ async function logout() {
 
 async function loadLibrary() {
   const params = new URLSearchParams({ size: "100" });
-  if (state.currentType) {
-    params.set("type", state.currentType);
-  }
-  if (state.query.trim()) {
-    params.set("q", state.query.trim());
+  if (state.favoritesOnly) {
+    params.set("favorites", "true");
+  } else {
+    if (state.currentType) {
+      params.set("type", state.currentType);
+    }
+    if (state.query.trim()) {
+      params.set("q", state.query.trim());
+    }
   }
   els.libraryStatus.textContent = "";
   els.libraryGrid.replaceChildren();
@@ -125,6 +130,8 @@ function renderLibrary(items) {
   const fragment = document.createDocumentFragment();
   for (const item of items) {
     const li = document.createElement("li");
+    li.className = "card";
+
     const button = document.createElement("button");
     button.type = "button";
     button.className = "item";
@@ -158,10 +165,38 @@ function renderLibrary(items) {
       .join(" · ");
 
     button.append(poster, type, title, meta);
-    li.append(button);
+
+    const favorite = document.createElement("button");
+    favorite.type = "button";
+    favorite.className = "favorite-toggle";
+    setFavoriteButton(favorite, item.favorite);
+    favorite.addEventListener("click", () => toggleFavorite(item, favorite));
+
+    li.append(button, favorite);
     fragment.append(li);
   }
   els.libraryGrid.replaceChildren(fragment);
+}
+
+function setFavoriteButton(button, favorite) {
+  button.classList.toggle("favorited", favorite);
+  button.setAttribute("aria-pressed", String(favorite));
+  button.setAttribute("aria-label", favorite ? "Remove from favorites" : "Add to favorites");
+  button.textContent = favorite ? "★" : "☆";
+}
+
+async function toggleFavorite(item, button) {
+  const method = item.favorite ? "DELETE" : "PUT";
+  const { ok } = await request(`/api/favorites/${item.id}`, { method });
+  if (!ok) {
+    return;
+  }
+  item.favorite = !item.favorite;
+  if (state.favoritesOnly) {
+    await loadLibrary();
+  } else {
+    setFavoriteButton(button, item.favorite);
+  }
 }
 
 async function loadContinueWatching() {
@@ -414,6 +449,9 @@ els.searchInput.addEventListener("input", () => {
 for (const filter of els.filters) {
   filter.addEventListener("click", () => {
     state.currentType = filter.dataset.type ?? "";
+    state.favoritesOnly = false;
+    els.favoritesFilter.classList.remove("active");
+    els.favoritesFilter.setAttribute("aria-pressed", "false");
     for (const f of els.filters) {
       f.classList.toggle("active", f === filter);
       f.setAttribute("aria-pressed", String(f === filter));
@@ -421,5 +459,19 @@ for (const filter of els.filters) {
     loadLibrary();
   });
 }
+
+els.favoritesFilter.addEventListener("click", () => {
+  state.favoritesOnly = !state.favoritesOnly;
+  if (state.favoritesOnly) {
+    state.currentType = "";
+    for (const f of els.filters) {
+      f.classList.remove("active");
+      f.setAttribute("aria-pressed", "false");
+    }
+  }
+  els.favoritesFilter.classList.toggle("active", state.favoritesOnly);
+  els.favoritesFilter.setAttribute("aria-pressed", String(state.favoritesOnly));
+  loadLibrary();
+});
 
 checkSession();

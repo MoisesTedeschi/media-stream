@@ -7,6 +7,7 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 import com.personal.stream.domain.model.MediaItem;
 import com.personal.stream.domain.model.MediaType;
 import com.personal.stream.domain.model.WatchProgress;
+import com.personal.stream.domain.port.FavoriteRepository;
 import com.personal.stream.domain.port.MediaRepository;
 import com.personal.stream.domain.port.UserRepository;
 import com.personal.stream.domain.port.WatchProgressRepository;
@@ -71,6 +72,9 @@ class FrontendE2ETest {
     WatchProgressRepository watchProgressRepository;
 
     @Inject
+    FavoriteRepository favoriteRepository;
+
+    @Inject
     UserRepository userRepository;
 
     @TempDir
@@ -93,6 +97,7 @@ class FrontendE2ETest {
 
     @BeforeEach
     void cleanLibrary() {
+        favoriteRepository.deleteAll();
         watchProgressRepository.deleteAll();
         mediaRepository.deleteAll();
     }
@@ -181,6 +186,30 @@ class FrontendE2ETest {
         login(page);
         page.waitForSelector("#continue-watching", visible());
         assertTrue(page.textContent("#continue-watching-list").contains("Resume Film"));
+        page.close();
+    }
+
+    @Test
+    void favoriteToggleFiltersLibrary() throws IOException {
+        seedItem(MediaType.FILM, "Star Film", "star.mp4");
+        seedItem(MediaType.FILM, "Plain Film", "plain.mp4");
+        Page page = browser.newPage();
+        login(page);
+        page.waitForSelector(".item", visible());
+
+        // Favorite the "Star Film" card via its toggle button.
+        page.locator(".card:has-text('Star Film')").locator(".favorite-toggle").click();
+        page.waitForSelector(".card:has-text('Star Film') .favorite-toggle.favorited", visible());
+
+        // The Favorites filter narrows the grid to just the favorited item.
+        page.click("#favorites-filter");
+        page.waitForFunction(
+                "() => document.querySelectorAll('.item').length === 1"
+                        + " && document.querySelector('#library-grid').textContent.includes('Star Film')");
+
+        assertEquals(1, page.locator(".item").count());
+        assertTrue(page.textContent("#library-grid").contains("Star Film"));
+        assertFalse(page.textContent("#library-grid").contains("Plain Film"));
         page.close();
     }
 
