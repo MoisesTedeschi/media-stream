@@ -76,6 +76,7 @@ class MediaPlaybackIntegrationTest {
         Map<?, ?> file = files.get(0);
         assertEquals("movie.mp4", file.get("name"));
         assertEquals(Boolean.TRUE, file.get("directPlayable"));
+        assertEquals("video", file.get("kind"));
         assertEquals("/api/play/" + mediaId + "/movie.mp4", file.get("playUrl"));
     }
 

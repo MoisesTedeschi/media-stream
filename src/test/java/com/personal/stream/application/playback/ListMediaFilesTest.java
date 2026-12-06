@@ -36,6 +36,7 @@ class ListMediaFilesTest {
         assertEquals(1, files.size());
         PlayableFile file = files.get(0);
         assertTrue(file.directPlayable());
+        assertEquals("video", file.kind());
         assertEquals("/api/play/7/movie.mp4", file.playUrl());
     }
 
@@ -47,7 +48,20 @@ class ListMediaFilesTest {
         PlayableFile file = listMediaFiles.list(item).get(0);
 
         assertFalse(file.directPlayable());
+        assertEquals("video", file.kind());
         assertEquals("/api/hls/7/movie.mkv/index.m3u8", file.playUrl());
+    }
+
+    @Test
+    void audioFileIsDirectWithAudioKind() {
+        MediaItem item = itemWithId(7L);
+        when(resolver.listFiles(item)).thenReturn(List.of(new MediaFile("song.flac", "/x/song.flac", 100)));
+
+        PlayableFile file = listMediaFiles.list(item).get(0);
+
+        assertTrue(file.directPlayable());
+        assertEquals("audio", file.kind());
+        assertEquals("/api/play/7/song.flac", file.playUrl());
     }
 
     @Test
@@ -58,6 +72,7 @@ class ListMediaFilesTest {
         PlayableFile file = listMediaFiles.list(item).get(0);
 
         assertTrue(file.directPlayable());
+        assertEquals("video", file.kind());
         assertEquals("/api/play/7/my%20movie.mp4", file.playUrl());
     }
 

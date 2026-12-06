@@ -1,5 +1,6 @@
 package com.personal.stream.application.playback;
 
+import com.personal.stream.domain.model.MediaExtensions;
 import com.personal.stream.domain.model.MediaFile;
 import com.personal.stream.domain.model.MediaItem;
 import com.personal.stream.domain.port.MediaFileResolver;
@@ -32,11 +33,12 @@ public class ListMediaFiles {
 
     private PlayableFile toPlayable(Long itemId, MediaFile file) {
         boolean direct = playbackPolicy.isDirectPlayable(file.name());
+        String kind = MediaExtensions.isAudio(file.name()) ? "audio" : "video";
         String encoded = encodePathSegment(file.name());
         String url = direct
                 ? "/api/play/" + itemId + "/" + encoded
                 : "/api/hls/" + itemId + "/" + encoded + "/index.m3u8";
-        return new PlayableFile(file.name(), file.sizeBytes(), direct, url);
+        return new PlayableFile(file.name(), file.sizeBytes(), direct, url, kind);
     }
 
     private String encodePathSegment(String name) {
