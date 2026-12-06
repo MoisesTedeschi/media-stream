@@ -101,6 +101,15 @@ h1 {
   margin: 0 0 1rem;
 }
 
+.continue-watching {
+  margin-bottom: 1.5rem;
+}
+
+.continue-watching h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.75rem;
+}
+
 .field {
   display: flex;
   flex-direction: column;

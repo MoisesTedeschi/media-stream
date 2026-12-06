@@ -6,7 +6,10 @@ import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.options.WaitForSelectorState;
 import com.personal.stream.domain.model.MediaItem;
 import com.personal.stream.domain.model.MediaType;
+import com.personal.stream.domain.model.WatchProgress;
 import com.personal.stream.domain.port.MediaRepository;
+import com.personal.stream.domain.port.UserRepository;
+import com.personal.stream.domain.port.WatchProgressRepository;
 import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
@@ -22,6 +25,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,6 +67,12 @@ class FrontendE2ETest {
     @Inject
     MediaRepository mediaRepository;
 
+    @Inject
+    WatchProgressRepository watchProgressRepository;
+
+    @Inject
+    UserRepository userRepository;
+
     @TempDir
     Path temp;
 
@@ -83,6 +93,7 @@ class FrontendE2ETest {
 
     @BeforeEach
     void cleanLibrary() {
+        watchProgressRepository.deleteAll();
         mediaRepository.deleteAll();
     }
 
@@ -161,6 +172,19 @@ class FrontendE2ETest {
     }
 
     @Test
+    void continueWatchingShowsSavedProgress() throws IOException {
+        MediaItem item = seedItem(MediaType.FILM, "Resume Film", "movie.mp4");
+        long adminId = userRepository.findByUsername("admin").orElseThrow().getId();
+        watchProgressRepository.save(new WatchProgress(adminId, item.getId(), "movie.mp4", 120, 600, Instant.now()));
+
+        Page page = browser.newPage();
+        login(page);
+        page.waitForSelector("#continue-watching", visible());
+        assertTrue(page.textContent("#continue-watching-list").contains("Resume Film"));
+        page.close();
+    }
+
+    @Test
     void searchFiltersLibraryByTitle() throws IOException {
         seedItem(MediaType.FILM, "Search Target", "target.mp4");
         seedItem(MediaType.FILM, "Other Film", "other.mp4");
@@ -235,10 +259,10 @@ class FrontendE2ETest {
         page.close();
     }
 
-    private void seedItem(MediaType type, String title, String fileName) throws IOException {
+    private MediaItem seedItem(MediaType type, String title, String fileName) throws IOException {
         Path file = temp.resolve(fileName);
         Files.write(file, CONTENT);
-        mediaRepository.save(new MediaItem(type, title, file.toString()));
+        return mediaRepository.save(new MediaItem(type, title, file.toString()));
     }
 
     private void seedFolderItemWithPoster(String title, String folderName) throws IOException {

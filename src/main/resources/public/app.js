@@ -11,6 +11,8 @@ const els = {
   libraryGrid: document.getElementById("library-grid"),
   libraryStatus: document.getElementById("library-status"),
   libraryEmpty: document.getElementById("library-empty"),
+  continueWatching: document.getElementById("continue-watching"),
+  continueWatchingList: document.getElementById("continue-watching-list"),
   filters: document.querySelectorAll(".filter"),
   searchInput: document.getElementById("search-input"),
   scanButton: document.getElementById("scan-button"),
@@ -116,6 +118,7 @@ async function loadLibrary() {
   renderLibrary(items);
   els.libraryEmpty.hidden = items.length !== 0;
   show(els.libraryView);
+  await loadContinueWatching();
 }
 
 function renderLibrary(items) {
@@ -161,6 +164,71 @@ function renderLibrary(items) {
   els.libraryGrid.replaceChildren(fragment);
 }
 
+async function loadContinueWatching() {
+  const { ok, data } = await request("/api/progress");
+  renderContinueWatching(ok ? (data ?? []) : []);
+}
+
+function renderContinueWatching(items) {
+  els.continueWatching.hidden = items.length === 0;
+  els.continueWatchingList.replaceChildren();
+  const fragment = document.createDocumentFragment();
+  for (const item of items) {
+    fragment.append(buildContinueItem(item));
+  }
+  els.continueWatchingList.replaceChildren(fragment);
+}
+
+function buildContinueItem(item) {
+  const li = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "item";
+  button.addEventListener("click", () => openItemById(item));
+
+  const poster = document.createElement("span");
+  poster.className = "item-poster";
+  poster.setAttribute("aria-hidden", "true");
+  const img = document.createElement("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.src = `/api/media/${item.mediaItemId}/poster`;
+  img.addEventListener("error", () => {
+    poster.classList.add("no-poster");
+    poster.textContent = initialOf(item.title);
+  }, { once: true });
+  poster.append(img);
+
+  const type = document.createElement("span");
+  type.className = "item-type";
+  type.textContent = typeLabel(item.type);
+
+  const title = document.createElement("span");
+  title.className = "item-title";
+  title.textContent = item.title;
+
+  const meta = document.createElement("span");
+  meta.className = "item-meta";
+  meta.textContent = resumeLabel(item);
+
+  button.append(poster, type, title, meta);
+  li.append(button);
+  return li;
+}
+
+function resumeLabel(item) {
+  const duration = Number(item.durationSeconds);
+  const position = Number(item.positionSeconds);
+  const remaining = duration > 0 ? duration - position : 0;
+  return [item.fileName, remaining > 0 ? `${formatDuration(remaining)} left` : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+async function openItemById(continueItem) {
+  await openItem({ id: continueItem.mediaItemId, title: continueItem.title, type: continueItem.type });
+}
+
 async function openItem(item) {
   els.playerTitle.textContent = item.title;
   els.playerFiles.replaceChildren();
@@ -174,13 +242,13 @@ async function openItem(item) {
     els.playerFiles.append(message);
     return;
   }
-  renderFiles(data ?? []);
+  renderFiles(item, data ?? []);
 }
 
-function renderFiles(files) {
+function renderFiles(item, files) {
   const fragment = document.createDocumentFragment();
   for (const file of files) {
-    fragment.append(buildMedia(file));
+    fragment.append(buildMedia(item, file));
   }
   if (files.length === 0) {
     const empty = document.createElement("p");
@@ -191,7 +259,7 @@ function renderFiles(files) {
   els.playerFiles.replaceChildren(fragment);
 }
 
-function buildMedia(file) {
+function buildMedia(item, file) {
   const figure = document.createElement("figure");
   figure.className = "media";
 
@@ -207,6 +275,7 @@ function buildMedia(file) {
     if (media instanceof HTMLVideoElement) {
       media.width = 1280;
       media.height = 720;
+      trackProgress(media, item, file);
     }
     figure.append(media);
     return figure;
@@ -231,8 +300,58 @@ function buildMedia(file) {
     figure.append(message);
     return figure;
   }
+  trackProgress(video, item, file);
   figure.append(video);
   return figure;
+}
+
+function trackProgress(video, item, file) {
+  let lastSaved = 0;
+  let duration = 0;
+
+  video.addEventListener("loadedmetadata", () => {
+    duration = video.duration;
+    checkResume(video, item, file);
+  });
+
+  video.addEventListener("timeupdate", () => {
+    const now = Date.now();
+    if (now - lastSaved < 5000) {
+      return;
+    }
+    lastSaved = now;
+    saveProgress(item.id, file.name, video.currentTime, video.duration || duration);
+  });
+
+  video.addEventListener("pause", () => {
+    saveProgress(item.id, file.name, video.currentTime, video.duration || duration);
+  });
+
+  video.addEventListener("ended", () => {
+    saveProgress(item.id, file.name, video.currentTime, video.duration || duration);
+  });
+}
+
+async function checkResume(video, item, file) {
+  const { ok, data } = await request(`/api/progress/${item.id}/${encodeURIComponent(file.name)}`);
+  if (!ok || !data) {
+    return;
+  }
+  const position = Number(data.positionSeconds);
+  const duration = Number(video.duration || data.durationSeconds);
+  if (position > 5 && duration > 0 && position < duration - 10) {
+    video.currentTime = position;
+  }
+}
+
+function saveProgress(mediaItemId, fileName, positionSeconds, durationSeconds) {
+  if (!Number.isFinite(positionSeconds)) {
+    return;
+  }
+  request(`/api/progress/${mediaItemId}/${encodeURIComponent(fileName)}`, {
+    method: "PUT",
+    body: { positionSeconds, durationSeconds: durationSeconds || 0 },
+  }).catch(() => {});
 }
 
 async function scan() {
