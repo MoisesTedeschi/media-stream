@@ -1,12 +1,14 @@
 package com.personal;
 
 import io.micronaut.context.annotation.Property;
+import io.micronaut.core.type.Argument;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
 import io.micronaut.http.client.HttpClient;
 import io.micronaut.http.client.annotation.Client;
+import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Tag;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -58,24 +61,26 @@ class AuthApiIntegrationTest {
         assertEquals("Kids", created.getBody().orElseThrow().get("name"));
 
         // 4. list profiles
-        HttpResponse<List> profiles = client.toBlocking().exchange(
-                HttpRequest.GET("/api/profiles").header("Cookie", cookie), List.class);
+        HttpResponse<List<Map>> profiles = client.toBlocking().exchange(
+                HttpRequest.GET("/api/profiles").header("Cookie", cookie), Argument.listOf(Map.class));
         assertEquals(HttpStatus.OK, profiles.getStatus());
         assertEquals(1, profiles.getBody().orElseThrow().size());
     }
 
     @Test
     void loginWithWrongPasswordReturns401() {
-        HttpResponse<?> response = client.toBlocking().exchange(
-                HttpRequest.POST("/api/auth/login", Map.of("username", "admin", "password", "wrong"))
-                        .contentType(MediaType.APPLICATION_JSON));
-        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatus());
+        HttpClientResponseException ex = assertThrows(HttpClientResponseException.class, () ->
+                client.toBlocking().exchange(
+                        HttpRequest.POST("/api/auth/login", Map.of("username", "admin", "password", "wrong"))
+                                .contentType(MediaType.APPLICATION_JSON)));
+        assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatus());
     }
 
     @Test
     void securedEndpointWithoutSessionReturns401() {
-        HttpResponse<?> response = client.toBlocking().exchange(HttpRequest.GET("/api/auth/me"));
-        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatus());
+        HttpClientResponseException ex = assertThrows(HttpClientResponseException.class, () ->
+                client.toBlocking().exchange(HttpRequest.GET("/api/auth/me")));
+        assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatus());
     }
 
     private String sessionCookie(HttpResponse<?> response) {
