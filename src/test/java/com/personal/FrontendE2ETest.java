@@ -43,6 +43,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FrontendE2ETest {
 
     private static final byte[] CONTENT = "0123456789".repeat(200).getBytes(StandardCharsets.UTF_8);
+    private static final byte[] PNG = new byte[]{
+            (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00,
+            0x1F, 0x15, (byte) 0xC4, (byte) 0x89,
+            0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54,
+            0x78, (byte) 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01,
+            0x0D, 0x0A, 0x2D, (byte) 0xB4,
+            0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44,
+            (byte) 0xAE, 0x42, 0x60, (byte) 0x82
+    };
     private static final String PASSWORD = "admin-pass-123";
 
     @Inject
@@ -128,6 +140,27 @@ class FrontendE2ETest {
     }
 
     @Test
+    void posterLoadsForFolderItem() throws IOException {
+        seedFolderItemWithPoster("Poster Film", "poster-film");
+        Page page = browser.newPage();
+        login(page);
+        page.waitForSelector(".item", visible());
+        page.waitForFunction(
+                "() => { const i = document.querySelector('.item-poster img'); return i && i.naturalWidth > 0; }");
+        page.close();
+    }
+
+    @Test
+    void missingPosterFallsBackToInitial() throws IOException {
+        seedItem(MediaType.FILM, "No Poster Film", "movie.mp4");
+        Page page = browser.newPage();
+        login(page);
+        page.waitForSelector(".item-poster.no-poster", visible());
+        assertEquals("N", page.textContent(".item-poster").trim());
+        page.close();
+    }
+
+    @Test
     void searchFiltersLibraryByTitle() throws IOException {
         seedItem(MediaType.FILM, "Search Target", "target.mp4");
         seedItem(MediaType.FILM, "Other Film", "other.mp4");
@@ -206,6 +239,14 @@ class FrontendE2ETest {
         Path file = temp.resolve(fileName);
         Files.write(file, CONTENT);
         mediaRepository.save(new MediaItem(type, title, file.toString()));
+    }
+
+    private void seedFolderItemWithPoster(String title, String folderName) throws IOException {
+        Path folder = temp.resolve(folderName);
+        Files.createDirectories(folder);
+        Files.write(folder.resolve("movie.mp4"), CONTENT);
+        Files.write(folder.resolve("poster.png"), PNG);
+        mediaRepository.save(new MediaItem(MediaType.FILM, title, folder.toString()));
     }
 
     private void login(Page page) {

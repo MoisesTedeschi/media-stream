@@ -109,6 +109,51 @@ class MediaPlaybackIntegrationTest {
     }
 
     @Test
+    void posterReturnsImageBytes() throws IOException {
+        Path folder = temp.resolve("with-poster");
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("movie.mkv"), "x");
+        byte[] posterBytes = "poster-image".getBytes(StandardCharsets.UTF_8);
+        Files.write(folder.resolve("poster.jpg"), posterBytes);
+        MediaItem item = mediaRepository.save(new MediaItem(MediaType.FILM, "Poster Movie", folder.toString()));
+        String cookie = login();
+
+        HttpResponse<byte[]> response = client.toBlocking().exchange(
+                HttpRequest.GET("/api/media/" + item.getId() + "/poster").header("Cookie", cookie),
+                byte[].class);
+
+        assertEquals(HttpStatus.OK, response.getStatus());
+        assertArrayEquals(posterBytes, response.getBody().orElseThrow());
+        String contentType = response.getHeaders().get("Content-Type");
+        assertTrue(contentType != null && contentType.startsWith("image/"),
+                "unexpected Content-Type: " + contentType);
+    }
+
+    @Test
+    void posterMissingReturnsNotFound() {
+        String cookie = login();
+
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        HttpRequest.GET("/api/media/" + mediaId + "/poster").header("Cookie", cookie)));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+    }
+
+    @Test
+    void posterUnknownItemReturnsNotFound() {
+        String cookie = login();
+
+        HttpClientResponseException error = assertThrows(
+                HttpClientResponseException.class,
+                () -> client.toBlocking().exchange(
+                        HttpRequest.GET("/api/media/999999/poster").header("Cookie", cookie)));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+    }
+
+    @Test
     void playbackRequiresAuthentication() {
         HttpClientResponseException error = assertThrows(
                 HttpClientResponseException.class,

@@ -127,6 +127,19 @@ function renderLibrary(items) {
     button.className = "item";
     button.addEventListener("click", () => openItem(item));
 
+    const poster = document.createElement("span");
+    poster.className = "item-poster";
+    poster.setAttribute("aria-hidden", "true");
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = `/api/media/${item.id}/poster`;
+    img.addEventListener("error", () => {
+      poster.classList.add("no-poster");
+      poster.textContent = initialOf(item.title);
+    }, { once: true });
+    poster.append(img);
+
     const type = document.createElement("span");
     type.className = "item-type";
     type.textContent = typeLabel(item.type);
@@ -141,7 +154,7 @@ function renderLibrary(items) {
       .filter(Boolean)
       .join(" · ");
 
-    button.append(type, title, meta);
+    button.append(poster, type, title, meta);
     li.append(button);
     fragment.append(li);
   }
@@ -235,6 +248,11 @@ async function scan() {
     await loadLibrary();
     els.scanButton.disabled = false;
   }, 4000);
+}
+
+function initialOf(title) {
+  const trimmed = (title ?? "").trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() : "?";
 }
 
 function typeLabel(type) {

@@ -5,8 +5,10 @@ import com.personal.stream.application.playback.PlayableFile;
 import com.personal.stream.application.playback.PlaybackPolicy;
 import com.personal.stream.domain.model.MediaFile;
 import com.personal.stream.domain.model.MediaItem;
+import com.personal.stream.domain.model.Poster;
 import com.personal.stream.domain.port.HlsTranscoder;
 import com.personal.stream.domain.port.MediaFileResolver;
+import com.personal.stream.domain.port.MediaPosterResolver;
 import com.personal.stream.domain.port.MediaRepository;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
@@ -46,6 +48,7 @@ public class MediaPlaybackController {
 
     private final MediaRepository mediaRepository;
     private final MediaFileResolver mediaFileResolver;
+    private final MediaPosterResolver mediaPosterResolver;
     private final HlsTranscoder hlsTranscoder;
     private final ListMediaFiles listMediaFiles;
     private final PlaybackPolicy playbackPolicy;
@@ -54,11 +57,13 @@ public class MediaPlaybackController {
 
     public MediaPlaybackController(MediaRepository mediaRepository,
                                    MediaFileResolver mediaFileResolver,
+                                   MediaPosterResolver mediaPosterResolver,
                                    HlsTranscoder hlsTranscoder,
                                    ListMediaFiles listMediaFiles,
                                    PlaybackPolicy playbackPolicy) {
         this.mediaRepository = mediaRepository;
         this.mediaFileResolver = mediaFileResolver;
+        this.mediaPosterResolver = mediaPosterResolver;
         this.hlsTranscoder = hlsTranscoder;
         this.listMediaFiles = listMediaFiles;
         this.playbackPolicy = playbackPolicy;
@@ -72,6 +77,20 @@ public class MediaPlaybackController {
         }
         List<PlayableFile> files = listMediaFiles.list(item.get());
         return HttpResponse.ok(files);
+    }
+
+    @Get("/media/{id}/poster")
+    public HttpResponse<?> poster(@PathVariable long id) {
+        Optional<MediaItem> item = mediaRepository.findById(id);
+        if (item.isEmpty()) {
+            return notFound("Media item " + id + " not found");
+        }
+        Optional<Poster> poster = mediaPosterResolver.findPoster(item.get());
+        if (poster.isEmpty()) {
+            return notFound("No poster for media item " + id);
+        }
+        return HttpResponse.ok(new SystemFile(
+                new File(poster.get().path()), MediaType.of(poster.get().contentType())));
     }
 
     @Get("/play/{id}/{fileName}")
