@@ -1,5 +1,6 @@
 package com.personal.stream.infrastructure.media;
 
+import com.personal.stream.domain.model.MediaExtensions;
 import com.personal.stream.domain.model.MediaItem;
 import com.personal.stream.domain.model.MediaMetadata;
 import com.personal.stream.domain.model.MediaType;
@@ -33,10 +34,6 @@ public class DirectoryLibraryScanner implements LibraryScanner {
 
     private static final Logger LOG = LoggerFactory.getLogger(DirectoryLibraryScanner.class);
 
-    private static final Set<String> VIDEO_EXTENSIONS = Set.of(
-            "mp4", "mkv", "avi", "mov", "m4v", "webm", "ts", "mpg", "mpeg", "wmv", "flv", "m2ts");
-    private static final Set<String> AUDIO_EXTENSIONS = Set.of(
-            "mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "wma", "alac", "aiff");
     private static final Pattern YEAR_PATTERN = Pattern.compile(".*?((?:19|20)\\d{2}).*");
 
     private final Path filmsDir;
@@ -68,10 +65,10 @@ public class DirectoryLibraryScanner implements LibraryScanner {
             return;
         }
         for (Path child : listChildren(filmsDir)) {
-            if (Files.isRegularFile(child) && hasExtension(child, VIDEO_EXTENSIONS)) {
+            if (Files.isRegularFile(child) && hasExtension(child, MediaExtensions.VIDEO)) {
                 items.add(fileItem(child));
             } else if (Files.isDirectory(child)) {
-                folderItem(MediaType.FILM, child, VIDEO_EXTENSIONS).ifPresent(items::add);
+                folderItem(MediaType.FILM, child, MediaExtensions.VIDEO).ifPresent(items::add);
             }
         }
     }
@@ -82,7 +79,7 @@ public class DirectoryLibraryScanner implements LibraryScanner {
         }
         for (Path child : listChildren(seriesDir)) {
             if (Files.isDirectory(child)) {
-                folderItem(MediaType.SERIES, child, VIDEO_EXTENSIONS).ifPresent(items::add);
+                folderItem(MediaType.SERIES, child, MediaExtensions.VIDEO).ifPresent(items::add);
             }
         }
     }
@@ -93,7 +90,7 @@ public class DirectoryLibraryScanner implements LibraryScanner {
         }
         for (Path child : listChildren(musicDir)) {
             if (Files.isDirectory(child)) {
-                folderItem(MediaType.MUSIC, child, AUDIO_EXTENSIONS).ifPresent(items::add);
+                folderItem(MediaType.MUSIC, child, MediaExtensions.AUDIO).ifPresent(items::add);
             }
         }
     }
