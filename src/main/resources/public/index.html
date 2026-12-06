@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Media Stream</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/vendor/hls.min.js" defer></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <a href="/" class="brand">Media Stream</a>
+    <div id="user-bar" class="user-bar" hidden>
+      <span id="user-name"></span>
+      <button id="logout-button" type="button" class="button button-ghost">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sign in -->
+    <section id="login-view" class="view" hidden>
+      <div class="card">
+        <h1>Sign in</h1>
+        <form id="login-form" class="stack">
+          <div class="field">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="button">Sign in</button>
+          <p id="login-error" class="error" role="alert" hidden></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- Library -->
+    <section id="library-view" class="view" hidden>
+      <h1>Library</h1>
+      <div class="toolbar">
+        <search>
+          <div class="filters" role="group" aria-label="Filter by media type">
+            <button type="button" class="filter active" data-type="" aria-pressed="true">All</button>
+            <button type="button" class="filter" data-type="FILM" aria-pressed="false">Films</button>
+            <button type="button" class="filter" data-type="SERIES" aria-pressed="false">Series</button>
+            <button type="button" class="filter" data-type="MUSIC" aria-pressed="false">Music</button>
+          </div>
+        </search>
+        <button id="scan-button" type="button" class="button button-ghost">Scan library</button>
+      </div>
+      <p id="library-status" class="status" role="status"></p>
+      <ul id="library-grid" class="grid"></ul>
+      <p id="library-empty" class="status" hidden>Nothing here yet. Add media to your library folders, then scan.</p>
+    </section>
+
+    <!-- Player -->
+    <section id="player-view" class="view" hidden>
+      <button id="back-button" type="button" class="button button-ghost">&#8592; Back to library</button>
+      <h1 id="player-title"></h1>
+      <div id="player-files" class="stack"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Personal media stream</p>
+  </footer>
+</body>
+</html>
