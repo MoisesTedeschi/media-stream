@@ -76,8 +76,9 @@ async function login(event) {
   if (status === 200) {
     els.loginError.hidden = true;
     els.loginForm.reset();
-    setUser(data?.username);
-    await loadLibrary();
+    // The login response body is empty; re-check the session to resolve the
+    // user name and load the library.
+    await checkSession();
     return;
   }
   els.loginError.textContent = "Invalid username or password.";
