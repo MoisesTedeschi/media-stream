@@ -35,7 +35,7 @@ class ListLibraryTest {
         Page<MediaItem> page = pageWith(List.of(item), 1);
         when(mediaRepository.findAll(any(Pageable.class))).thenReturn(page);
 
-        LibraryPage result = listLibrary.list(null, 0, 10);
+        LibraryPage result = listLibrary.list(null, null, 0, 10);
 
         assertEquals(1, result.items().size());
         assertEquals(1L, result.total());
@@ -47,10 +47,42 @@ class ListLibraryTest {
         Page<MediaItem> page = pageWith(List.of(), 0);
         when(mediaRepository.findByType(eq(MediaType.SERIES), any(Pageable.class))).thenReturn(page);
 
-        LibraryPage result = listLibrary.list(MediaType.SERIES, 0, 10);
+        LibraryPage result = listLibrary.list(MediaType.SERIES, null, 0, 10);
 
         assertEquals(0, result.items().size());
         verify(mediaRepository).findByType(eq(MediaType.SERIES), any(Pageable.class));
+    }
+
+    @Test
+    void listWithQueryUsesSearchByTitle() {
+        Page<MediaItem> page = pageWith(List.of(), 0);
+        when(mediaRepository.searchByTitle(eq("%matrix%"), any(Pageable.class))).thenReturn(page);
+
+        LibraryPage result = listLibrary.list(null, "matrix", 0, 10);
+
+        assertEquals(0, result.items().size());
+        verify(mediaRepository).searchByTitle(eq("%matrix%"), any(Pageable.class));
+    }
+
+    @Test
+    void listWithQueryAndTypeUsesSearchByTitleAndType() {
+        Page<MediaItem> page = pageWith(List.of(), 0);
+        when(mediaRepository.searchByTitleAndType(eq(MediaType.SERIES), eq("%break%"), any(Pageable.class)))
+                .thenReturn(page);
+
+        listLibrary.list(MediaType.SERIES, "break", 0, 10);
+
+        verify(mediaRepository).searchByTitleAndType(eq(MediaType.SERIES), eq("%break%"), any(Pageable.class));
+    }
+
+    @Test
+    void blankQueryFallsBackToFindAll() {
+        Page<MediaItem> page = pageWith(List.of(), 0);
+        when(mediaRepository.findAll(any(Pageable.class))).thenReturn(page);
+
+        listLibrary.list(null, "   ", 0, 10);
+
+        verify(mediaRepository).findAll(any(Pageable.class));
     }
 
     @Test
@@ -59,7 +91,7 @@ class ListLibraryTest {
         when(mediaRepository.findAll(any(Pageable.class))).thenReturn(page);
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
 
-        listLibrary.list(null, 0, 500);
+        listLibrary.list(null, null, 0, 500);
 
         verify(mediaRepository).findAll(captor.capture());
         assertEquals(200, captor.getValue().getSize());

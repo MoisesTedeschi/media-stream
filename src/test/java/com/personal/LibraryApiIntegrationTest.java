@@ -1,6 +1,8 @@
 package com.personal;
 
 import com.personal.stream.application.library.ScanLibrary;
+import com.personal.stream.domain.model.MediaItem;
+import com.personal.stream.domain.port.MediaRepository;
 import io.micronaut.context.annotation.Property;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -42,6 +44,9 @@ class LibraryApiIntegrationTest {
     @Inject
     ScanLibrary scanLibrary;
 
+    @Inject
+    MediaRepository mediaRepository;
+
     @BeforeAll
     static void seedLibrary() throws IOException {
         Path films = Path.of("build/libtest/films");
@@ -72,6 +77,22 @@ class LibraryApiIntegrationTest {
                 HttpRequest.GET("/api/library?type=FILM").header("Cookie", cookie), Map.class);
         Map filmsBody = films.getBody().orElseThrow();
         assertTrue(((Number) filmsBody.get("total")).longValue() >= 1, "expected at least one film");
+    }
+
+    @Test
+    void searchFiltersByTitle() {
+        String cookie = login();
+        mediaRepository.save(new MediaItem(com.personal.stream.domain.model.MediaType.FILM, "Inception", "/tmp/inception.mp4"));
+        mediaRepository.save(new MediaItem(com.personal.stream.domain.model.MediaType.FILM, "Interstellar", "/tmp/interstellar.mp4"));
+
+        HttpResponse<Map> response = client.toBlocking().exchange(
+                HttpRequest.GET("/api/library?q=incept").header("Cookie", cookie), Map.class);
+
+        assertEquals(HttpStatus.OK, response.getStatus());
+        Map body = response.getBody().orElseThrow();
+        List<?> items = (List<?>) body.get("items");
+        assertEquals(1, items.size(), "expected exactly one search hit, got " + items.size());
+        assertEquals("Inception", ((Map<?, ?>) items.get(0)).get("title"));
     }
 
     @Test

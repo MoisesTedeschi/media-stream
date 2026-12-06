@@ -38,9 +38,10 @@ public class LibraryController {
 
     @Get
     public LibraryPage list(@QueryValue @Nullable MediaType type,
+                            @QueryValue @Nullable String q,
                             @QueryValue(defaultValue = "0") int page,
                             @QueryValue(defaultValue = "50") int size) {
-        return listLibrary.list(type, page, size);
+        return listLibrary.list(type, q, page, size);
     }
 
     @Post("/scan")

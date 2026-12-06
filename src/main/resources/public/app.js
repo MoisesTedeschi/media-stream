@@ -12,6 +12,7 @@ const els = {
   libraryStatus: document.getElementById("library-status"),
   libraryEmpty: document.getElementById("library-empty"),
   filters: document.querySelectorAll(".filter"),
+  searchInput: document.getElementById("search-input"),
   scanButton: document.getElementById("scan-button"),
   playerTitle: document.getElementById("player-title"),
   playerFiles: document.getElementById("player-files"),
@@ -19,7 +20,7 @@ const els = {
   logoutButton: document.getElementById("logout-button"),
 };
 
-const state = { currentType: "" };
+const state = { currentType: "", query: "" };
 
 async function request(path, { method = "GET", body } = {}) {
   const init = { method, credentials: "same-origin", headers: {} };
@@ -95,6 +96,9 @@ async function loadLibrary() {
   const params = new URLSearchParams({ size: "100" });
   if (state.currentType) {
     params.set("type", state.currentType);
+  }
+  if (state.query.trim()) {
+    params.set("q", state.query.trim());
   }
   els.libraryStatus.textContent = "";
   els.libraryGrid.replaceChildren();
@@ -260,6 +264,15 @@ els.loginForm.addEventListener("submit", login);
 els.logoutButton.addEventListener("click", logout);
 els.scanButton.addEventListener("click", scan);
 els.backButton.addEventListener("click", loadLibrary);
+
+let searchTimer;
+els.searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.query = els.searchInput.value;
+    loadLibrary();
+  }, 250);
+});
 
 for (const filter of els.filters) {
   filter.addEventListener("click", () => {

@@ -21,12 +21,24 @@ public class ListLibrary {
         this.mediaRepository = mediaRepository;
     }
 
-    public LibraryPage list(MediaType type, int page, int size) {
+    public LibraryPage list(MediaType type, String query, int page, int size) {
         int safeSize = Math.max(1, Math.min(size, MAX_PAGE_SIZE));
         Pageable pageable = Pageable.from(Math.max(0, page), safeSize);
-        Page<MediaItem> result = type == null
-                ? mediaRepository.findAll(pageable)
-                : mediaRepository.findByType(type, pageable);
+        String term = hasText(query) ? "%" + query.trim() + "%" : null;
+        Page<MediaItem> result;
+        if (term != null) {
+            result = type == null
+                    ? mediaRepository.searchByTitle(term, pageable)
+                    : mediaRepository.searchByTitleAndType(type, term, pageable);
+        } else {
+            result = type == null
+                    ? mediaRepository.findAll(pageable)
+                    : mediaRepository.findByType(type, pageable);
+        }
         return new LibraryPage(result.getContent(), result.getPageNumber(), result.getSize(), result.getTotalSize());
+    }
+
+    private boolean hasText(String query) {
+        return query != null && !query.trim().isEmpty();
     }
 }

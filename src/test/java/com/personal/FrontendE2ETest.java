@@ -128,6 +128,26 @@ class FrontendE2ETest {
     }
 
     @Test
+    void searchFiltersLibraryByTitle() throws IOException {
+        seedItem(MediaType.FILM, "Search Target", "target.mp4");
+        seedItem(MediaType.FILM, "Other Film", "other.mp4");
+        Page page = browser.newPage();
+        login(page);
+        page.waitForSelector(".item", visible());
+        page.fill("#search-input", "target");
+
+        // The input is debounced (~250ms), then the grid narrows to the match.
+        page.waitForFunction(
+                "() => document.querySelectorAll('.item').length === 1"
+                        + " && document.querySelector('#library-grid').textContent.includes('Search Target')");
+
+        assertEquals(1, page.locator(".item").count());
+        assertTrue(page.textContent("#library-grid").contains("Search Target"));
+        assertFalse(page.textContent("#library-grid").contains("Other Film"));
+        page.close();
+    }
+
+    @Test
     void openingFilmShowsDirectPlayableVideo() throws IOException {
         seedItem(MediaType.FILM, "Direct Film", "movie.mp4");
         Page page = browser.newPage();
