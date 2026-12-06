@@ -1,0 +1,6 @@
+applicationType: default
+defaultPackage: com.personal
+testFramework: junit
+sourceLanguage: java
+buildTool: gradle_kotlin
+features: [app-name, data, data-jpa, flyway, gitignore, gradle, http-client, java, java-application, jdbc-hikari, junit, logback, management, micrometer, micrometer-prometheus, micronaut-aot, micronaut-build, micronaut-configuration-validation-gradle-plugin, micronaut-http-validation, mockito, netty-server, openapi, postgres, properties, readme, security, security-processor, security-session, serialization-jackson, shade, static-resources, testcontainers, validation]
