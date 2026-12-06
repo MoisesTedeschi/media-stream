@@ -75,6 +75,8 @@ tasks.named<Test>("test") {
 tasks.register<Test>("integrationTest") {
     description = "Runs integration tests (requires a running Docker daemon)."
     group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
     useJUnitPlatform {
         includeTags("integration")
     }
