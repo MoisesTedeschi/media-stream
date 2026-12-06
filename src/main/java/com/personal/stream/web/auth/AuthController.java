@@ -2,6 +2,8 @@ package com.personal.stream.web.auth;
 
 import com.personal.stream.domain.model.AuthenticatedUser;
 import com.personal.stream.domain.port.Authenticator;
+import io.micronaut.core.annotation.Introspected;
+import io.micronaut.serde.annotation.Serdeable;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.MutableHttpResponse;
@@ -70,6 +72,8 @@ public class AuthController {
         return new MeResponse(authentication.getName(), authentication.getRoles(), userId);
     }
 
+    @Introspected
+    @Serdeable
     public record MeResponse(String username, Collection<String> roles, Long userId) {
     }
 }

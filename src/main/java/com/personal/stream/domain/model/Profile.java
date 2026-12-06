@@ -1,5 +1,7 @@
 package com.personal.stream.domain.model;
 
+import io.micronaut.core.annotation.Introspected;
+import io.micronaut.serde.annotation.Serdeable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -15,6 +17,8 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "profile")
+@Introspected
+@Serdeable
 public class Profile {
 
     @Id
