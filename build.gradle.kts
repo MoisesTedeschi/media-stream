@@ -36,6 +36,7 @@ dependencies {
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
     testImplementation("org.apache.commons:commons-compress:1.28.0")
+    testImplementation("com.microsoft.playwright:playwright:1.52.0")
     testImplementation("org.mockito:mockito-core")
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
@@ -68,7 +69,7 @@ tasks.withType<AbstractTestTask>().configureEach {
 
 tasks.named<Test>("test") {
     useJUnitPlatform {
-        excludeTags("integration")
+        excludeTags("integration", "e2e")
     }
 }
 
@@ -81,4 +82,23 @@ tasks.register<Test>("integrationTest") {
         includeTags("integration")
     }
     shouldRunAfter(tasks.named("test"))
+}
+
+tasks.register<Test>("e2eTest") {
+    description = "Runs Playwright end-to-end tests (requires Chromium and a running Docker daemon)."
+    group = "verification"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform {
+        includeTags("e2e")
+    }
+    shouldRunAfter(tasks.named("test"))
+}
+
+tasks.register<JavaExec>("installPlaywright") {
+    description = "Downloads the Playwright Chromium browser."
+    group = "verification"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.microsoft.playwright.CLI")
+    args("install", "chromium")
 }
