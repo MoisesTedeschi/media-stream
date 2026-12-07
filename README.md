@@ -1,68 +1,69 @@
 # Stream
 
-Personal, single-user media streaming server (Java 25 · Micronaut · PostgreSQL ·
-FFmpeg). Serves films, series and music you own over HTTP with range requests
-and on-the-fly HLS transcoding.
+Servidor pessoal de streaming de mídia para uso doméstico (Java 25 · Micronaut ·
+PostgreSQL · FFmpeg). Serve filmes, séries e músicas que você possui ou tem
+direito de usar, via HTTP com suporte a Range e transcodificação HLS em tempo
+real.
 
-## Run with Docker
+## Executar com Docker
 
-Prerequisites: Docker with the Compose plugin, and the media you want to serve.
+Pré-requisitos: Docker com o plugin Compose e as mídias que você deseja servir.
 
 ```sh
-cp .env.example .env       # set POSTGRES_PASSWORD and ADMIN_PASSWORD
-./gradlew shadowJar        # build the jar the image bundles
+cp .env.example .env       # defina POSTGRES_PASSWORD e ADMIN_PASSWORD
+./gradlew shadowJar        # gera o jar que a imagem empacota
 docker compose up -d --build
 ```
 
-Open http://localhost:8080 and sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`
-(default `admin`). Mount your media by editing `docker-compose.yml` or setting
-`LIBRARY_FILMS_DIR` / `LIBRARY_SERIES_DIR` / `LIBRARY_MUSIC_DIR` in `.env`.
+Abra http://localhost:8080 e entre com `ADMIN_USERNAME` / `ADMIN_PASSWORD`
+(padrão `admin`). Monte suas mídias editando o `docker-compose.yml` ou definindo
+`LIBRARY_FILMS_DIR` / `LIBRARY_SERIES_DIR` / `LIBRARY_MUSIC_DIR` no `.env`.
 
-- The database runs in a `postgres:16-alpine` container; data persists in the
-  `pgdata` volume and migrations apply automatically on startup.
-- Media is mounted **read-only**; the server never modifies it.
-- `ffmpeg`/`ffprobe` ship inside the image for probing and HLS transcoding.
+- O banco roda no contêiner `postgres:16-alpine`; os dados persistem no volume
+  `pgdata` e as migrações são aplicadas automaticamente na inicialização.
+- As mídias são montadas **somente leitura**; o servidor nunca as modifica.
+- `ffmpeg`/`ffprobe` vêm embutidos na imagem para sondagem e transcodificação HLS.
 
-### Build & test (development)
+### Compilar e testar (desenvolvimento)
 
 ```sh
-./gradlew test            # unit tests
-./gradlew integrationTest # requires a running Docker daemon
-./gradlew e2eTest         # requires Docker + Playwright Chromium
+./gradlew test            # testes unitários
+./gradlew integrationTest # exige um daemon Docker em execução
+./gradlew e2eTest         # exige Docker + Chromium do Playwright
 ```
 
-### Metrics (Prometheus)
+### Métricas (Prometheus)
 
-Micrometer metrics are exported in Prometheus text format at `/prometheus`, with
-the JSON listing at `/metrics`. Both require an authenticated session (log in and
-pass the `SESSION` cookie); `/health` stays public for the Docker healthcheck.
+As métricas do Micrometer são exportadas no formato texto do Prometheus em
+`/prometheus`, com a listagem JSON em `/metrics`. Ambas exigem sessão autenticada
+(faça login e envie o cookie `SESSION`); `/health` permanece pública para o
+healthcheck do Docker.
 
-Business metrics (on top of the built-in JVM/HTTP metrics):
+Métricas de negócio (além das métricas nativas de JVM/HTTP):
 
-- `media_stream_play_requests_total` — direct play requests served.
-- `media_stream_hls_transcodes_total{result="success|failure"}` — on-the-fly
-  HLS transcodes, by outcome.
-- `media_stream_hls_transcode_duration_seconds` — transcode wall-clock duration.
+- `media_stream_play_requests_total` — requisições de play direto atendidas.
+- `media_stream_hls_transcodes_total{result="success|failure"}` — transcodes HLS
+  em tempo real, por resultado.
+- `media_stream_hls_transcode_duration_seconds` — duração do transcode.
 
-A scraper needs the session cookie; the app does not enable HTTP Basic auth, so
-pointing a standalone Prometheus at it requires either adding a token/basic-auth
-filter or leaving the endpoints as-is and scraping through an authenticated
-proxy.
+Um scraper precisa do cookie de sessão; o app não habilita HTTP Basic auth, então
+apontar um Prometheus independente para ele exige adicionar um filtro de
+token/basic-auth ou raspar através de um proxy autenticado.
 
-### Backup & restore
+### Backup e restauração
 
-All app data (users, profiles, library metadata, favorites, watch progress)
-lives in PostgreSQL; your media files on disk are never modified or backed up
-by this.
+Todos os dados do app (usuários, perfis, metadados da biblioteca, favoritos,
+progresso de reprodução) ficam no PostgreSQL; seus arquivos de mídia em disco
+não são modificados nem copiados por este script.
 
 ```sh
 bash scripts/backup.sh
 ```
 
-Writes a plain-SQL dump to `backups/stream-YYYYMMDD-HHMMSS.sql` and keeps the 7
-most recent. Override with `DB_NAME`, `DB_USER`, `BACKUP_DIR`, `KEEP`.
+Gera um dump SQL em `backups/stream-YYYYMMDD-HHMMSS.sql` e mantém os 7 mais
+recentes. Sobrescreva com `DB_NAME`, `DB_USER`, `BACKUP_DIR`, `KEEP`.
 
-To restore:
+Para restaurar:
 
 ```sh
 docker compose stop app
@@ -72,98 +73,19 @@ docker compose exec -T db psql -U stream -d stream < backups/stream-....sql
 docker compose start app
 ```
 
-The dump includes the `app_user` table, so the restored admin account has
-whatever password hash was in effect when the backup was taken (set via
-`ADMIN_PASSWORD` at the time).
+O dump inclui a tabela `app_user`, então a conta de admin restaurada terá o hash
+de senha vigente na época em que o backup foi feito (definido por
+`ADMIN_PASSWORD`).
 
 ---
 
-## Micronaut 5.2.8 Documentation
+## Documentação
 
-- [User Guide](https://docs.micronaut.io/5.2.8/guide/index.html)
-- [API Reference](https://docs.micronaut.io/5.2.8/api/index.html)
-- [Configuration Reference](https://docs.micronaut.io/5.2.8/guide/configurationreference.html)
-- [Micronaut Guides](https://guides.micronaut.io/index.html)
----
-
-- [Micronaut Gradle Plugin documentation](https://micronaut-projects.github.io/micronaut-gradle-plugin/latest/)
-- [GraalVM Gradle Plugin documentation](https://graalvm.github.io/native-build-tools/latest/gradle-plugin.html)
-- [Shadow Gradle Plugin](https://gradleup.com/shadow/)
-## Feature management documentation
-
-
-- [Micronaut Management documentation](https://docs.micronaut.io/latest/guide/index.html#management)
-
-
-## Feature security-session documentation
-
-
-- [Micronaut Security Session documentation](https://micronaut-projects.github.io/micronaut-security/latest/guide/index.html#session)
-
-
-## Feature security documentation
-
-
-- [Micronaut Security documentation](https://micronaut-projects.github.io/micronaut-security/latest/guide/index.html)
-
-
-## Feature openapi documentation
-
-
-- [Micronaut OpenAPI Support documentation](https://micronaut-projects.github.io/micronaut-openapi/latest/guide/index.html)
-
-
-- [https://www.openapis.org](https://www.openapis.org)
-
-
-## Feature http-client documentation
-
-
-- [Micronaut HTTP Client documentation](https://docs.micronaut.io/latest/guide/index.html#nettyHttpClient)
-
-
-## Feature mockito documentation
-
-
-- [https://site.mockito.org](https://site.mockito.org)
-
-
-## Feature flyway documentation
-
-
-- [Micronaut Flyway Database Migration documentation](https://micronaut-projects.github.io/micronaut-flyway/latest/guide/index.html)
-
-
-- [https://flywaydb.org/](https://flywaydb.org/)
-
-
-## Feature validation documentation
-
-
-- [Micronaut Validation documentation](https://micronaut-projects.github.io/micronaut-validation/latest/guide/)
-
-
-## Feature serialization-jackson documentation
-
-
-- [Micronaut Serialization Jackson Core documentation](https://micronaut-projects.github.io/micronaut-serialization/latest/guide/)
-
-
-## Feature testcontainers documentation
-
-
-- [https://www.testcontainers.org/](https://www.testcontainers.org/)
-
-
-## Feature jdbc-hikari documentation
-
-
-- [Micronaut Hikari JDBC Connection Pool documentation](https://micronaut-projects.github.io/micronaut-sql/latest/guide/index.html#jdbc)
-
-
-## Feature micronaut-aot documentation
-
-
-- [Micronaut AOT documentation](https://micronaut-projects.github.io/micronaut-aot/latest/guide/)
-
-
+- [Micronaut 5.2.8 — Guia do usuário](https://docs.micronaut.io/5.2.8/guide/index.html)
+- [Micronaut 5.2.8 — Referência de API](https://docs.micronaut.io/5.2.8/api/index.html)
+- [Micronaut 5.2.8 — Referência de configuração](https://docs.micronaut.io/5.2.8/guide/configurationreference.html)
+- [Micronaut Security](https://micronaut-projects.github.io/micronaut-security/latest/guide/index.html)
+- [Micronaut OpenAPI](https://micronaut-projects.github.io/micronaut-openapi/latest/guide/index.html)
+- [Micronaut Data](https://micronaut-projects.github.io/micronaut-data/latest/guide/index.html)
+- [Flyway](https://flywaydb.org/)
+- [Testcontainers](https://www.testcontainers.org/)
