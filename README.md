@@ -31,6 +31,24 @@ Open http://localhost:8080 and sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`
 ./gradlew e2eTest         # requires Docker + Playwright Chromium
 ```
 
+### Metrics (Prometheus)
+
+Micrometer metrics are exported in Prometheus text format at `/prometheus`, with
+the JSON listing at `/metrics`. Both require an authenticated session (log in and
+pass the `SESSION` cookie); `/health` stays public for the Docker healthcheck.
+
+Business metrics (on top of the built-in JVM/HTTP metrics):
+
+- `media_stream_play_requests_total` — direct play requests served.
+- `media_stream_hls_transcodes_total{result="success|failure"}` — on-the-fly
+  HLS transcodes, by outcome.
+- `media_stream_hls_transcode_duration_seconds` — transcode wall-clock duration.
+
+A scraper needs the session cookie; the app does not enable HTTP Basic auth, so
+pointing a standalone Prometheus at it requires either adding a token/basic-auth
+filter or leaving the endpoints as-is and scraping through an authenticated
+proxy.
+
 ---
 
 ## Micronaut 5.2.8 Documentation

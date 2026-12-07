@@ -10,6 +10,8 @@ import com.personal.stream.domain.port.HlsTranscoder;
 import com.personal.stream.domain.port.MediaFileResolver;
 import com.personal.stream.domain.port.MediaPosterResolver;
 import com.personal.stream.domain.port.MediaRepository;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.MediaType;
@@ -52,6 +54,7 @@ public class MediaPlaybackController {
     private final HlsTranscoder hlsTranscoder;
     private final ListMediaFiles listMediaFiles;
     private final PlaybackPolicy playbackPolicy;
+    private final Counter playRequests;
 
     private final Map<String, Path> hlsCache = new ConcurrentHashMap<>();
 
@@ -60,13 +63,17 @@ public class MediaPlaybackController {
                                    MediaPosterResolver mediaPosterResolver,
                                    HlsTranscoder hlsTranscoder,
                                    ListMediaFiles listMediaFiles,
-                                   PlaybackPolicy playbackPolicy) {
+                                   PlaybackPolicy playbackPolicy,
+                                   MeterRegistry meterRegistry) {
         this.mediaRepository = mediaRepository;
         this.mediaFileResolver = mediaFileResolver;
         this.mediaPosterResolver = mediaPosterResolver;
         this.hlsTranscoder = hlsTranscoder;
         this.listMediaFiles = listMediaFiles;
         this.playbackPolicy = playbackPolicy;
+        this.playRequests = Counter.builder("media_stream_play_requests")
+                .description("Direct play requests served")
+                .register(meterRegistry);
     }
 
     @Get("/media/{id}/files")
@@ -106,6 +113,7 @@ public class MediaPlaybackController {
         if (!playbackPolicy.isDirectPlayable(file.get().name())) {
             return HttpResponse.badRequest(Map.of("message", "File requires HLS streaming"));
         }
+        playRequests.increment();
         return HttpResponse.ok(new SystemFile(
                 new File(file.get().path()), playbackPolicy.mediaTypeOf(file.get().name())));
     }
