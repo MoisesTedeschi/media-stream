@@ -1,3 +1,38 @@
+# Stream
+
+Personal, single-user media streaming server (Java 25 · Micronaut · PostgreSQL ·
+FFmpeg). Serves films, series and music you own over HTTP with range requests
+and on-the-fly HLS transcoding.
+
+## Run with Docker
+
+Prerequisites: Docker with the Compose plugin, and the media you want to serve.
+
+```sh
+cp .env.example .env       # set POSTGRES_PASSWORD and ADMIN_PASSWORD
+./gradlew shadowJar        # build the jar the image bundles
+docker compose up -d --build
+```
+
+Open http://localhost:8080 and sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`
+(default `admin`). Mount your media by editing `docker-compose.yml` or setting
+`LIBRARY_FILMS_DIR` / `LIBRARY_SERIES_DIR` / `LIBRARY_MUSIC_DIR` in `.env`.
+
+- The database runs in a `postgres:16-alpine` container; data persists in the
+  `pgdata` volume and migrations apply automatically on startup.
+- Media is mounted **read-only**; the server never modifies it.
+- `ffmpeg`/`ffprobe` ship inside the image for probing and HLS transcoding.
+
+### Build & test (development)
+
+```sh
+./gradlew test            # unit tests
+./gradlew integrationTest # requires a running Docker daemon
+./gradlew e2eTest         # requires Docker + Playwright Chromium
+```
+
+---
+
 ## Micronaut 5.2.8 Documentation
 
 - [User Guide](https://docs.micronaut.io/5.2.8/guide/index.html)

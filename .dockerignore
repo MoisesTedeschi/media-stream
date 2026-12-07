@@ -1,0 +1,24 @@
+# Only build/libs/*-all.jar is copied into the image. Everything else in the
+# repository would just bloat the Docker build context.
+.git
+.gitignore
+.gradle
+.idea
+.agents
+.claude
+.vscode
+bin
+out
+src
+gradle
+gradlew
+gradlew.bat
+*.iml
+*.md
+.env
+media
+skills-lock.json
+micronaut-cli.yml
+docker-compose.yml
+Dockerfile
+.dockerignore

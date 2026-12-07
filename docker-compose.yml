@@ -1,10 +1,15 @@
+# Stream — local, single-host deployment (personal use).
+#
+#   cp .env.example .env        # set real passwords
+#   ./gradlew shadowJar         # build the jar the image bundles
+#   docker compose up -d --build
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: stream
       POSTGRES_USER: stream
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -12,20 +17,38 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   app:
     build: .
     ports:
-      - "8080:8080"
+      - "${APP_PORT:-8080}:8080"
     environment:
       DATASOURCE_URL: jdbc:postgresql://db:5432/stream
       DATASOURCE_USERNAME: stream
       DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      LIBRARY_FILMS_DIR: /media/films
+      LIBRARY_SERIES_DIR: /media/series
+      LIBRARY_MUSIC_DIR: /media/music
+      FFMPEG_PATH: ffmpeg
+      FFPROBE_PATH: ffprobe
+    volumes:
+      # Point these at your media folders. Read-only: the server never writes to them.
+      - ${LIBRARY_FILMS_DIR:-./media/films}:/media/films:ro
+      - ${LIBRARY_SERIES_DIR:-./media/series}:/media/series:ro
+      - ${LIBRARY_MUSIC_DIR:-./media/music}:/media/music:ro
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
 
 volumes:
   pgdata:

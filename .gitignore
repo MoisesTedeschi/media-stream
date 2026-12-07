@@ -15,6 +15,9 @@ build/
 .idea/
 .DS_Store
 
+# Secrets (see .env.example)
+.env
+
 # Micronaut generated sources
 bin/
 
