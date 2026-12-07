@@ -21,6 +21,9 @@ build/
 # Database backups produced by scripts/backup.sh
 backups/
 
+# Local media mount point (real media must never be committed)
+media/
+
 # Micronaut generated sources
 bin/
 
