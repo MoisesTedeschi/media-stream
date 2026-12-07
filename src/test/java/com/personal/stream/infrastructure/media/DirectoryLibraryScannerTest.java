@@ -60,6 +60,20 @@ class DirectoryLibraryScannerTest {
     }
 
     @Test
+    void scansLooseMusicFile() throws IOException {
+        Path music = temp.resolve("music");
+        Files.createDirectories(music);
+        Files.writeString(music.resolve("Lonely Track.mp3"), "x");
+
+        DirectoryLibraryScanner scanner = new DirectoryLibraryScanner(null, null, music.toString(), FAKE_PROBE);
+
+        List<MediaItem> items = scanner.scan();
+        assertEquals(1, items.size());
+        assertEquals(MediaType.MUSIC, items.get(0).getType());
+        assertEquals("Lonely Track", items.get(0).getTitle());
+    }
+
+    @Test
     void scansSeriesAndMusicFolders() throws IOException {
         Path series = temp.resolve("series");
         Files.createDirectories(series.resolve("Breaking Bad"));

@@ -66,7 +66,7 @@ public class DirectoryLibraryScanner implements LibraryScanner {
         }
         for (Path child : listChildren(filmsDir)) {
             if (Files.isRegularFile(child) && hasExtension(child, MediaExtensions.VIDEO)) {
-                items.add(fileItem(child));
+                items.add(fileItem(MediaType.FILM, child));
             } else if (Files.isDirectory(child)) {
                 folderItem(MediaType.FILM, child, MediaExtensions.VIDEO).ifPresent(items::add);
             }
@@ -89,14 +89,16 @@ public class DirectoryLibraryScanner implements LibraryScanner {
             return;
         }
         for (Path child : listChildren(musicDir)) {
-            if (Files.isDirectory(child)) {
+            if (Files.isRegularFile(child) && hasExtension(child, MediaExtensions.AUDIO)) {
+                items.add(fileItem(MediaType.MUSIC, child));
+            } else if (Files.isDirectory(child)) {
                 folderItem(MediaType.MUSIC, child, MediaExtensions.AUDIO).ifPresent(items::add);
             }
         }
     }
 
-    private MediaItem fileItem(Path file) {
-        MediaItem item = new MediaItem(MediaType.FILM, titleOf(stripExtension(file.getFileName().toString())),
+    private MediaItem fileItem(MediaType type, Path file) {
+        MediaItem item = new MediaItem(type, titleOf(stripExtension(file.getFileName().toString())),
                 canonical(file));
         enrich(item, file);
         return item;
