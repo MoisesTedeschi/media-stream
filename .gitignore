@@ -22,7 +22,7 @@ build/
 backups/
 
 # Local media mount point (real media must never be committed)
-media/
+/media/
 
 # Micronaut generated sources
 bin/
