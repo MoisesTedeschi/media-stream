@@ -49,6 +49,33 @@ pointing a standalone Prometheus at it requires either adding a token/basic-auth
 filter or leaving the endpoints as-is and scraping through an authenticated
 proxy.
 
+### Backup & restore
+
+All app data (users, profiles, library metadata, favorites, watch progress)
+lives in PostgreSQL; your media files on disk are never modified or backed up
+by this.
+
+```sh
+bash scripts/backup.sh
+```
+
+Writes a plain-SQL dump to `backups/stream-YYYYMMDD-HHMMSS.sql` and keeps the 7
+most recent. Override with `DB_NAME`, `DB_USER`, `BACKUP_DIR`, `KEEP`.
+
+To restore:
+
+```sh
+docker compose stop app
+docker compose exec -T db psql -U stream -d stream \
+  -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+docker compose exec -T db psql -U stream -d stream < backups/stream-....sql
+docker compose start app
+```
+
+The dump includes the `app_user` table, so the restored admin account has
+whatever password hash was in effect when the backup was taken (set via
+`ADMIN_PASSWORD` at the time).
+
 ---
 
 ## Micronaut 5.2.8 Documentation

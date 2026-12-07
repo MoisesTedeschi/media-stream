@@ -18,6 +18,9 @@ build/
 # Secrets (see .env.example)
 .env
 
+# Database backups produced by scripts/backup.sh
+backups/
+
 # Micronaut generated sources
 bin/
 
