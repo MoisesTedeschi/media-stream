@@ -1,5 +1,6 @@
 package com.personal;
 
+import com.personal.stream.web.http.CorrelationIdFilter;
 import io.micronaut.context.annotation.Property;
 import io.micronaut.core.type.Argument;
 import io.micronaut.http.HttpRequest;
@@ -16,8 +17,12 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,6 +79,28 @@ class AuthApiIntegrationTest {
                         HttpRequest.POST("/api/auth/login", Map.of("username", "admin", "password", "wrong"))
                                 .contentType(MediaType.APPLICATION_JSON)));
         assertEquals(HttpStatus.UNAUTHORIZED, ex.getStatus());
+    }
+
+    @Test
+    void correlationIdIsEchoedWhenProvided() {
+        HttpResponse<?> response = client.toBlocking().exchange(
+                HttpRequest.POST("/api/auth/login", Map.of("username", "admin", "password", "admin-pass-123"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header(CorrelationIdFilter.HEADER, "trace-abc-123"));
+        assertEquals(HttpStatus.OK, response.getStatus());
+        assertEquals("trace-abc-123", response.getHeaders().get(CorrelationIdFilter.HEADER));
+    }
+
+    @Test
+    void correlationIdIsGeneratedWhenAbsent() {
+        HttpResponse<?> response = client.toBlocking().exchange(
+                HttpRequest.POST("/api/auth/login", Map.of("username", "admin", "password", "admin-pass-123"))
+                        .contentType(MediaType.APPLICATION_JSON));
+        assertEquals(HttpStatus.OK, response.getStatus());
+        String id = response.getHeaders().get(CorrelationIdFilter.HEADER);
+        assertNotNull(id);
+        assertFalse(id.isBlank());
+        assertDoesNotThrow(() -> UUID.fromString(id));
     }
 
     @Test
